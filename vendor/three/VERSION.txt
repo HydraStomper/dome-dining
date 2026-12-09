@@ -1,0 +1,2 @@
+three@0.187.0 (MIT), fetched from cdn.jsdelivr.net/npm/three@0.187.0 on 2026-12-07.
+Only the files the app imports are kept: build/ -> ./, examples/jsm/ -> ./addons/.

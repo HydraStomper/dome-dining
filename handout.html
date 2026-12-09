@@ -1,0 +1,120 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Dome Dining · Cost case for the delivery drones</title>
+<link rel="icon" href="data:,">
+<style>
+  @page { size: letter; margin: 0.45in; }
+  body { font: 10.5px/1.35 -apple-system, system-ui, sans-serif; color: #1A1E23; margin: 0; }
+  h1 { font-size: 22px; margin: 0 0 2px; letter-spacing: -.01em; }
+  .sub { color: #5B5F66; margin: 0 0 10px; }
+  h2 { font-size: 13px; margin: 14px 0 6px; text-transform: uppercase; letter-spacing: .06em; color: #1F5F94; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 8px; margin: 6px 0 2px; }
+  .stats div { border: 1px solid #E2DACB; border-radius: 8px; padding: 7px 9px; }
+  .stats b { display: block; font-size: 18px; font-variant-numeric: tabular-nums; }
+  .stats span { color: #5B5F66; font-size: 10.5px; }
+  table { width: 100%; border-collapse: collapse; }
+  th { text-align: left; font-size: 10px; color: #5B5F66; font-weight: 600; border-bottom: 1px solid #CFC6B4; padding: 3px 8px 3px 0; }
+  td { border-bottom: 1px solid #EEE8DC; padding: 3px 8px 3px 0; vertical-align: top; }
+  td.n { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
+  .est { color: #A0651A; font-weight: 600; }
+  .cols { display: grid; grid-template-columns: 1.15fr 1fr; gap: 18px; }
+  ul { margin: 0; padding-left: 16px; } li { margin-bottom: 3px; }
+  .src { font-size: 9.5px; color: #5B5F66; word-break: break-all; }
+  .bad { color: #A33; font-weight: 600; }
+</style>
+</head>
+<body>
+<h1>Dome Dining: do the delivery drones pay for themselves?</h1>
+<p class="sub">One job compared: put 18 sealed 10-bowl boxes (~5 kg) on 18 tables, 4 times a day, inside 3.75 minutes, before the doors open. US prices, 180 school days a year. Choices lean in the staff's favour (median wage, 2.5-hour shifts).</p>
+<div id="chart"></div>
+<div class="stats" id="stats"></div>
+<div class="cols">
+  <div>
+    <h2>Every number used</h2>
+    <table id="inputs"><tr><th>Input</th><th class="n">Value</th><th>Source</th></tr></table>
+    <h2>Compostable bowls vs. washing</h2>
+    <table id="dish"><tr><th></th><th class="n">Compostable</th><th class="n">Washing</th></tr></table>
+    <p class="src" id="dish-note" style="word-break:normal;margin:4px 0 0"></p>
+  </div>
+  <div>
+    <h2>If the numbers are wrong</h2>
+    <table id="what-if"><tr><th>Scenario</th><th class="n">Pays back</th><th class="n">10-yr saving</th></tr></table>
+    <h2>What the chart does not price</h2>
+    <ul>
+      <li><b>Wages only go up:</b> staff costs rise every year; drone hardware gets cheaper every generation.</li>
+      <li><b>Nothing moves among students:</b> drones fly only between blocks, when no students are inside, so no one walks between seated people carrying food.</li>
+      <li><b>No hands on the food:</b> boxes travel sealed from the heated ring (63 °C+) to the table.</li>
+      <li><b>Exact timing:</b> 18 boxes land in 3.6 minutes every block, with no sick days and no hiring.</li>
+      <li><b>Scales cheaply:</b> a 5th block costs more charging, not another set of salaries.</li>
+    </ul>
+    <h2>Sources</h2>
+<p class="src">
+Wage: BLS Occupational Outlook Handbook, Food and Beverage Serving Workers, median $15.24/h, May 2025: bls.gov/ooh/food-preparation-and-serving/food-and-beverage-serving-and-related-workers.htm ·
+Benefits ≈ 30% of compensation: BLS Employer Costs for Employee Compensation, 2025: bls.gov/news.release/ecec.t01.htm ·
+Wage growth 3.8%/yr: BLS Industries at a Glance, Leisure and Hospitality: bls.gov/iag/tgs/iag70.htm ·
+Drone: T-Drones MX860, 3–9 kg payload, 40 min at 5 kg, $4,299: shop.tmotor.com/products/mx860-heavy-lift-coaxial-multirotor-drone ·
+Labor is about half of US school meal costs: USDA ERS, School Lunch and Breakfast Cost Study ·
+Bowl: Tellus 24 oz compostable fiber bowl, $0.14 each by the case: webstaurantstore.com/tellus-products-24-oz-compostable-fiber-bowl-case/500FS50F.html ·
+Dishwasher wage $16.71/h: BLS OEWS Dishwashers, May 2025: bls.gov/oes/current/oes359021.htm.
+</p>
+  </div>
+</div>
+
+<script type="module">
+  import { COST, summary } from './src/sim/costs.js';
+  import { costChart, money } from './src/ui/cost-chart.js';
+  document.getElementById('chart').innerHTML = costChart({ dark: false, width: 980, height: 250 });
+  const s = summary();
+  document.getElementById('stats').innerHTML = [
+    [money(s.upfront), `up front (${COST.drones} drones, docks, net)`],
+    [`${money(s.dronesPerYear)} vs ${money(s.peoplePerYear)}`, 'per year: drones vs 3 staff'],
+    [`${s.breakEven.toFixed(1)} yrs`, 'to pay back'],
+    [money(s.tenYear.saved), 'saved after 10 years'],
+  ].map(([b, t]) => `<div><b>${b}</b><span>${t}</span></div>`).join('');
+
+  const EST = '<span class="est">estimate</span>';
+  const rows = [
+    ['Delivery staff', COST.workers, 'enough to reach 18 tables in 3.75 min'],
+    ['Hours per day each', COST.hoursPerDay, EST],
+    ['Wage', `$${COST.wage}/h`, 'BLS median, May 2025'],
+    ['Benefits', '30% of pay+benefits', 'BLS ECEC 2025'],
+    ['Wage growth', '3.8%/yr', 'BLS leisure & hospitality'],
+    ['Drones', COST.drones, '3 trips each per block'],
+    ['Drone price', `$${COST.dronePrice}`, 'T-Drones MX860 list'],
+    ['Indoor autonomy kit', `$${COST.autonomyKit}`, EST],
+    ['Prop guards + spare battery', `$${COST.guardsAndSpareBattery}`, EST],
+    ['Ring docks + safety net', `$${COST.ringAndSafety}`, EST],
+    ['Repairs', '10% of hardware/yr', EST],
+    ['Battery pack', `$${COST.batteryPrice}, lasts ${COST.batteryLifeYears} yrs`, EST],
+    ['Insurance + fleet software', `$${COST.insurance + COST.software}/yr`, EST],
+    ['New fleet', `every ${COST.fleetLifeYears} yrs`, EST],
+  ];
+  document.getElementById('inputs').insertAdjacentHTML('beforeend', rows.map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td>${r[2]}</td></tr>`).join(''));
+
+  const cases = [
+    ['As above (3 staff)', {}],
+    ['Only 2 staff', { workers: 2 }],
+    ['Drones cost twice as much', { dronePrice: COST.dronePrice * 2, autonomyKit: COST.autonomyKit * 2 }],
+    ['New fleet every 3 years', { fleetLifeYears: 3 }],
+    ['Staff work 2 h, not 2.5', { hoursPerDay: 2 }],
+    ['2 staff and new fleet every 3 years', { workers: 2, fleetLifeYears: 3 }],
+  ];
+  document.getElementById('what-if').insertAdjacentHTML('beforeend', cases.map(([name, c]) => {
+    const r = summary({ ...COST, ...c });
+    return `<tr><td>${name}</td><td class="n">${r.breakEven ? `${r.breakEven.toFixed(1)} yrs` : '<span class="bad">never</span>'}</td><td class="n ${r.tenYear.saved < 0 ? 'bad' : ''}">${money(r.tenYear.saved)}</td></tr>`;
+  }).join(''));
+  const { DISH, dishCurves, dishBreakEvenPrice } = await import('./src/sim/costs.js');
+  const dc = dishCurves(), d3 = dishCurves(10, { ...DISH, washers: 3 });
+  document.getElementById('dish').insertAdjacentHTML('beforeend', [
+    ['Up front', money(dc.pack[0]), money(dc.wash[0])],
+    ['Per year', money(dc.pack[1]), money(dc.wash[1] - dc.wash[0])],
+    ['10 years (2 washers)', money(dc.pack[10]), money(dc.wash[10])],
+    ['10 years (3 washers)', money(d3.pack[10]), money(d3.wash[10])],
+  ].map(r => `<tr><td>${r[0]}</td><td class="n">${r[1]}</td><td class="n">${r[2]}</td></tr>`).join(''));
+  document.getElementById('dish-note').textContent = `Bowl $0.14 + lid and fork $0.14 (estimate) a meal; 2 dishwashers × 3 h, $25k machine (estimate). Compostable is cheaper below $${dishBreakEvenPrice().toFixed(2)} a meal, or if washing needs 3 people. Its real wins: no dish room, no used dish handled again.`;
+  document.body.dataset.ready = '1';
+</script>
+</body>
+</html>

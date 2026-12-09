@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Dome Dining VR · emulated Quest 2</title>
+  <link rel="icon" href="data:,">
+  <style>
+    html, body { margin: 0; height: 100%; background: #1A1E23; color: #F2EDE4; font: 15px/1.4 -apple-system, system-ui, sans-serif; overflow: hidden; }
+    #status { position: fixed; left: 16px; top: 14px; opacity: .8; }
+    #hud { position: fixed; left: 20px; top: 18px; max-width: 440px; pointer-events: none; text-shadow: 0 1px 2px rgba(0,0,0,.35); }
+    #hud .clock { font-size: 44px; font-weight: 700; letter-spacing: -.02em; font-variant-numeric: tabular-nums; line-height: 1; }
+    #hud .meta { margin-top: 6px; opacity: .85; }
+    #hud .cap { margin-top: 14px; padding: 12px 14px; background: rgba(26,30,35,.72); border-radius: 12px; line-height: 1.45; }
+    #hud .cap b { display: block; font-size: 17px; margin-bottom: 4px; }
+    #hud .perf, #hud .keys { margin-top: 10px; font-size: 12.5px; opacity: .75; font-variant-numeric: tabular-nums; }
+    #hud .stats { display: flex; flex-wrap: wrap; gap: 4px 16px; margin-top: 10px; padding-top: 10px; border-top: 1px solid rgba(242,237,228,.18); font-size: 13px; color: #D9D2C5; }
+    #hud .stats em { font-style: normal; font-weight: 700; color: #F2EDE4; font-variant-numeric: tabular-nums; margin-right: 3px; }
+    #timeline { position: fixed; left: 20px; right: 20px; bottom: 18px; height: 34px; display: flex; gap: 6px; cursor: pointer; }
+    #timeline .blk { flex: 1; display: flex; flex-direction: column; gap: 5px; }
+    #timeline .segs { display: flex; height: 10px; border-radius: 5px; overflow: hidden; gap: 2px; }
+    #timeline i { display: block; opacity: .55; }
+    #timeline .deliver { background: #8F4C0B; } #timeline .enter { background: #B7A98F; } #timeline .eat { background: #1F5F94; }
+    #timeline .buffer { background: #6F8FB0; } #timeline .exit { background: #B7A98F; }
+    #timeline .g { font-size: 12px; color: #D9D2C5; text-shadow: 0 1px 2px rgba(0,0,0,.4); font-variant-numeric: tabular-nums; }
+    #timeline .g.on { color: #fff; font-weight: 600; }
+    #timeline .head { position: absolute; top: -4px; width: 3px; height: 18px; margin-left: -1.5px; background: #fff; border-radius: 2px; box-shadow: 0 0 0 2px rgba(26,30,35,.5); }
+    #labels span { position: fixed; left: 0; top: 0; pointer-events: none; white-space: nowrap; font-size: 13px; padding: 4px 9px 4px 20px; margin: -13px 0 0 -7px;
+      background: rgba(26,30,35,.78); border-radius: 13px; color: #F2EDE4; }
+    #labels span::before { content: ''; position: absolute; left: 7px; top: 9px; width: 7px; height: 7px; border-radius: 50%; background: #E9A23B; }
+    #intro { position: fixed; inset: 0; display: grid; place-items: center; background: rgba(20,23,27,.72); backdrop-filter: blur(6px); }
+    #intro[hidden], #timeline[hidden], #hud[hidden] { display: none; }
+    #intro .card { max-width: 760px; padding: 0 32px; }
+    #intro .card.step { max-width: 1060px; width: 100%; max-height: 92vh; overflow: auto; }
+    #intro .phase { font-size: 14px; color: #E9A23B; font-weight: 600; margin-bottom: 8px; }
+    #intro .phase em { font-style: normal; color: #8f8a80; font-weight: 400; margin-left: 8px; font-variant-numeric: tabular-nums; }
+    #intro h2 { margin: 0 0 18px; font-size: 38px; letter-spacing: -.02em; line-height: 1.1; }
+    #intro .lede { font-size: 22px; line-height: 1.45; color: #E4DDD0; margin: 0; text-wrap: balance; }
+    #intro table { width: 100%; border-collapse: collapse; font-size: 15px; line-height: 1.4; }
+    #intro th { text-align: left; font-weight: 600; color: #B9B2A6; font-size: 13px; padding: 0 14px 8px 0; border-bottom: 1px solid rgba(242,237,228,.2); }
+    #intro td { padding: 9px 14px 9px 0; border-bottom: 1px solid rgba(242,237,228,.1); vertical-align: top; color: #E4DDD0; }
+    #intro td:first-child { color: #F2EDE4; width: 34%; }
+    #intro td b { color: #fff; }
+    #intro td i { color: #E9A23B; font-style: normal; white-space: nowrap; }
+    #intro table.truths td:first-child { width: 22%; font-weight: 600; }
+    #intro .note { margin: 14px 0 0; color: #B9B2A6; font-size: 15px; }
+    #intro .facts { margin: 0; padding-left: 26px; font-size: 19px; line-height: 1.5; color: #E4DDD0; }
+    #intro .facts li { margin-bottom: 8px; padding-left: 4px; } #intro .facts b { color: #fff; }
+    #intro .chips { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 18px; }
+    #intro .chips span { font-size: 13px; padding: 5px 11px; border-radius: 999px; border: 1px solid rgba(233,162,59,.55); color: #E9A23B; }
+    #intro h1 { margin: 0 0 22px; font-size: 64px; letter-spacing: -.03em; line-height: 1; }
+    #intro .q { margin: 0; font-size: 30px; line-height: 1.4; color: #E4DDD0; text-wrap: balance; }
+    #intro .q b { color: #fff; } #intro .q span { color: #E9A23B; }
+    #intro .go { margin-top: 30px; color: #B9B2A6; } #intro kbd { font: inherit; padding: 2px 8px; border: 1px solid #6b6f76; border-radius: 6px; color: #fff; }
+  </style>
+  <script type="importmap">
+    { "imports": {
+        "three": "./vendor/three/three.module.js",
+        "three/addons/": "./vendor/three/addons/"
+    } }
+  </script>
+</head>
+<body>
+  <div id="status">Loading…</div>
+  <div id="hud"></div>
+  <div id="labels"></div>
+  <div id="timeline"></div>
+  <div id="intro"></div>
+  <!-- Dev only: fake a Quest 2 headset and Touch controllers (iwer, vendored) plus Meta's control panel
+       (@iwer/devui 2.9.2, loaded from jsDelivr, so this page needs internet) to play VR on a laptop. -->
+  <script type="module">
+    import { XRDevice, metaQuest2 } from './vendor/iwer/iwer.module.js';
+    const xrDevice = new XRDevice(metaQuest2);
+    xrDevice.installRuntime({ forceInstall: true });   // the browser's own (headset-less) WebXR would otherwise win
+    window.xrDevice = xrDevice;
+    import('https://cdn.jsdelivr.net/npm/@iwer/devui@2.9.2/+esm')
+      .then(({ DevUI }) => { xrDevice.installDevUI(DevUI); })   // the emulator mounts the panel over its VR view
+      .catch(e => console.warn('Emulator control panel did not load (offline?):', e.message));
+  </script>
+  <script type="module" src="./src/main.js"></script>
+  <script type="module" src="./xr-test.js"></script>
+</body>
+</html>
